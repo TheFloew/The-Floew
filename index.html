@@ -603,10 +603,17 @@
             <span class="cookie-essential-state">Her zaman açık</span>
           </div>
 
-          <button id="optional-cookie-setting" class="media-setting" type="button" aria-pressed="false">
+          <button id="analytics-cookie-setting" class="media-setting" type="button" aria-pressed="false">
             <span>
-              <strong>İsteğe bağlı çerezler</strong>
-              <small>Google Analytics ile kullanım ölçümüne ve ilgili reklam ölçümü/kişiselleştirme izinlerine onay verin veya bu onayı geri alın.</small>
+              <strong>Analitik ve performans</strong>
+              <small>Flüsh ziyaretçi ve oturum ölçümleri ile Google Analytics. Kapalıyken haber akışı çalışmaya devam eder.</small>
+            </span>
+            <span class="media-setting-state">Kapalı</span>
+          </button>
+          <button id="advertising-cookie-setting" class="media-setting" type="button" aria-pressed="false">
+            <span>
+              <strong>Reklam ve pazarlama</strong>
+              <small>Google reklam ölçümü ve kişiselleştirme izinleri. Bu tercih reklamların gösterilmesini engellemez.</small>
             </span>
             <span class="media-setting-state">Kapalı</span>
           </button>
@@ -720,10 +727,11 @@
 <div id="cookie-notice" hidden>
   <div class="status-band">
     <span class="status-message cookie-info-message">Çerez politikası hakkında bilgi.</span>
-    <span class="status-message cookie-consent-message">The Flöw deneyimi ve anonim kullanım ölçümü için çerezleri kullanabilir.</span>
+    <span class="status-message cookie-consent-message">Flöw, izin verirseniz analitik ve reklam teknolojileri kullanır. Tercihlerinizi ayrı ayrı yönetebilirsiniz.</span>
     <div class="cookie-actions" aria-label="Çerez tercihi">
       <button id="cookie-reject" class="cookie-action secondary" type="button">Reddet</button>
       <button id="cookie-accept" class="cookie-action" type="button">Kabul et</button>
+      <button id="cookie-manage" class="cookie-action secondary" type="button">Tercihleri yönet</button>
     </div>
     <button id="cookie-close" class="status-close fi fi-close" type="button" aria-label="Kapat" title="Kapat"></button>
   </div>
@@ -750,7 +758,7 @@
 
 <script src="js/config.js?h=beda7fe1ea23"></script>
 <script src="js/flora-predictor.js?v=2"></script>
-<script src="js/app.js?v=20261126-portrait-video-fit1" onerror="
+<script src="js/app.js?v=20261207-consent-categories1" onerror="
   var loader=document.getElementById('loading-screen');
   if(loader)loader.remove();
   var status=document.getElementById('status');
