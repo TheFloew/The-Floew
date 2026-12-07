@@ -13162,40 +13162,38 @@ function hideCookieNotice(){
   if(notice)notice.hidden=true;
 }
 
-/* The banner and Preferences must read the same saved decision.
-   Legacy "accepted" and GA4 "granted/denied" choices are supported. */
+/* Explicit, category-specific choices. Existing GA4 selections remain valid
+   for analytics; advertising is opt-in independently for existing users. */
+const ADS_CONSENT_KEY="thefloew.adsConsent.v1";
+function getAdsConsent(){
+  try{return localStorage.getItem(ADS_CONSENT_KEY)==="granted"?"granted":"denied"}
+  catch(e){return "denied"}
+}
 function getSavedCookieChoice(){
-  const ga4Choice=getGa4Consent();
-  if(ga4Choice==="granted")return "accepted";
-  if(ga4Choice==="denied")return "rejected";
   try{
     const choice=localStorage.getItem(COOKIE_NOTICE_KEY);
-    return choice==="accepted"||choice==="rejected"?choice:"";
-  }catch(e){
-    return "";
-  }
+    if(["accepted","rejected","custom"].includes(choice))return choice;
+  }catch(e){}
+  const legacy=getGa4Consent();
+  return legacy==="granted"?"accepted":legacy==="denied"?"rejected":"";
 }
-
 function renderCookiePreferences(){
-  const button=document.getElementById("optional-cookie-setting");
-  const choice=getSavedCookieChoice();
-  const allowed=choice==="accepted";
-  if(button){
+  for(const [id,allowed] of [
+    ["analytics-cookie-setting",getGa4Consent()==="granted"],
+    ["advertising-cookie-setting",getAdsConsent()==="granted"]
+  ]){
+    const button=document.getElementById(id);
+    if(!button)continue;
     button.classList.toggle("active",allowed);
-    button.setAttribute("aria-pressed",allowed?"true":"false");
+    button.setAttribute("aria-pressed",String(allowed));
     const state=button.querySelector(".media-setting-state");
     if(state)state.textContent=allowed?"Açık":"Kapalı";
   }
   const status=document.getElementById("cookie-preference-status");
-  if(status){
-    status.textContent=choice==="accepted"
-      ?"İsteğe bağlı çerezlere izin verildi."
-      :choice==="rejected"
-        ?"İsteğe bağlı çerezler reddedildi."
-        :"Henüz bir çerez tercihi kaydedilmedi.";
-  }
+  if(status)status.textContent=getSavedCookieChoice()
+    ?"Çerez tercihlerinizi istediğiniz zaman değiştirebilirsiniz."
+    :"İsteğe bağlı kategoriler varsayılan olarak kapalıdır.";
 }
-
 function updateAnalyticsConsentNotice(){
   const notice=document.getElementById("cookie-notice");
   if(notice){
@@ -13205,22 +13203,51 @@ function updateAnalyticsConsentNotice(){
   }
   renderCookiePreferences();
 }
-
-function showCookieNoticeIfNeeded(){
-  updateAnalyticsConsentNotice();
+function showCookieNoticeIfNeeded(){updateAnalyticsConsentNotice()}
+const COOKIE_CONSENT_AUDIT_KEY="thefloew.cookieConsentAudit.v1";
+function persistCookieChoice(choice){
+  try{localStorage.setItem(COOKIE_NOTICE_KEY,choice)}catch(e){}
 }
-
-function setCookieChoice(choice){
-  const normalized=choice==="accepted"?"accepted":"rejected";
+function recordCookieConsent(){
+  // A device-side preference history; a centrally verifiable record requires
+  // a separate lawful server-side consent receipt implementation.
   try{
-    localStorage.setItem(COOKIE_NOTICE_KEY,normalized);
+    const raw=localStorage.getItem(COOKIE_CONSENT_AUDIT_KEY);
+    const existing=JSON.parse(raw||"[]");
+    const entries=Array.isArray(existing)?existing.slice(-19):[];
+    entries.push({
+      at:new Date().toISOString(),
+      policyDate:"2026-08-16",
+      analytics:getGa4Consent()==="granted"?"granted":"denied",
+      advertising:getAdsConsent()==="granted"?"granted":"denied"
+    });
+    localStorage.setItem(COOKIE_CONSENT_AUDIT_KEY,JSON.stringify(entries));
   }catch(e){}
-  /* Persist GA4 consent even while analytics is disabled by configuration. */
-  setGa4Consent(normalized==="accepted"?"granted":"denied");
+}
+function setAdvertisingConsent(allow){
+  try{localStorage.setItem(ADS_CONSENT_KEY,allow?"granted":"denied")}catch(e){}
+  updateGoogleConsentSignals();
+}
+function setAnalyticsConsent(allow){
+  setGa4Consent(allow?"granted":"denied");
+}
+function setCookieChoice(choice){
+  const accepted=choice==="accepted";
+  persistCookieChoice(accepted?"accepted":"rejected");
+  setAdvertisingConsent(accepted);
+  setAnalyticsConsent(accepted);
+  recordCookieConsent();
   hideCookieNotice();
   renderCookiePreferences();
 }
-
+function setCookieCategory(category,allow){
+  if(category==="analytics")setAnalyticsConsent(allow);
+  if(category==="advertising")setAdvertisingConsent(allow);
+  persistCookieChoice("custom");
+  recordCookieConsent();
+  hideCookieNotice();
+  renderCookiePreferences();
+}
 for(const id of ["cookie-close","cookie-reject","cookie-accept"]){
   const button=document.getElementById(id);
   button?.addEventListener("pointerdown",e=>e.stopPropagation());
@@ -13230,12 +13257,26 @@ for(const id of ["cookie-close","cookie-reject","cookie-accept"]){
     setCookieChoice(id==="cookie-accept"?"accepted":"rejected");
   });
 }
-
-document.getElementById("optional-cookie-setting")?.addEventListener("click",e=>{
-  e.stopPropagation();
-  setCookieChoice(getSavedCookieChoice()==="accepted"?"rejected":"accepted");
-});
-
+function openCookiePreferences(){
+  hideCookieNotice();
+  openMenu();
+  document.querySelector('#settings-menu .menu-tab[data-tab="cookies"]')?.click();
+}
+for(const id of ["cookie-manage","cookie-preferences-link"]){
+  document.getElementById(id)?.addEventListener("click",e=>{
+    e.stopPropagation();
+    openCookiePreferences();
+  });
+}
+for(const category of ["analytics","advertising"]){
+  document.getElementById(category+"-cookie-setting")?.addEventListener("click",e=>{
+    e.stopPropagation();
+    const current=category==="analytics"
+      ?getGa4Consent()==="granted"
+      :getAdsConsent()==="granted";
+    setCookieCategory(category,!current);
+  });
+}
 
 const WEATHER_GEOCODING_API="https://geocoding-api.open-meteo.com/v1/search";
 const WEATHER_FORECAST_API="https://api.open-meteo.com/v1/forecast";
@@ -14297,6 +14338,8 @@ function closeMenu(){
   overlay.setAttribute("aria-hidden","true");
   queueUiFlowResumeCheck();
   if(controlMenuOpen)showFullscreenButton();
+  // Viewing category choices is not consent. Re-prompt after closing without a decision.
+  if(!getSavedCookieChoice())updateAnalyticsConsentNotice();
 }
 
 document.getElementById("control-menu-button")?.addEventListener("pointerdown",e=>e.stopPropagation());
@@ -16640,37 +16683,40 @@ function getGa4Consent(){
   }
 }
 
+function updateGoogleConsentSignals(){
+  if(!window.gtag)return;
+  const analytics=getGa4Consent()==="granted";
+  const ads=getAdsConsent()==="granted";
+  window.gtag("consent","update",{
+    analytics_storage:analytics?"granted":"denied",
+    ad_storage:ads?"granted":"denied",
+    ad_user_data:ads?"granted":"denied",
+    ad_personalization:ads?"granted":"denied"
+  });
+}
 function setGa4Consent(value){
-  const normalized=value==="granted"
-    ? "granted"
-    : "denied";
-
-  try{
-    localStorage.setItem(
-      GA4_CONSENT_KEY,
-      normalized
-    );
-  }catch(e){}
-
-  if(normalized==="granted"){
-    if(ga4Initialized && window.gtag){
-      /* Re-enable Consent Mode immediately after an in-session opt-in. */
-      window.gtag("consent","update",{
-        ad_storage:"granted",
-        ad_user_data:"granted",
-        ad_personalization:"granted",
-        analytics_storage:"granted"
-      });
-    }else{
-      initGa4();
+  const normalized=value==="granted"?"granted":"denied";
+  if(ga4MeasurementId)window["ga-disable-"+ga4MeasurementId]=normalized!=="granted";
+  try{localStorage.setItem(GA4_CONSENT_KEY,normalized)}catch(e){}
+  if(normalized==="denied"){
+    // Revoke Flüsh identifiers and discard events that may still be queued.
+    try{localStorage.removeItem(FLOEW_VISITOR_KEY)}catch(e){}
+    try{sessionStorage.removeItem(FLOEW_SESSION_KEY)}catch(e){}
+    telemetryVisitorId=null;
+    telemetrySession=null;
+    telemetryQueue.length=0;
+    telemetryCurrentView=null;
+    clearTimeout(telemetryFlushTimer);
+    telemetryFlushTimer=null;
+    // The Google script may already be loaded: prevent future measurement.
+    for(const name of document.cookie.split(";").map(v=>v.trim().split("=")[0])){
+      if(/^_ga(?:_|$)/.test(name))document.cookie=name+"=; Path=/; Max-Age=0; SameSite=Lax";
     }
-  }else if(window.gtag){
-    window.gtag("consent","update",{
-      ad_storage:"denied",
-      ad_user_data:"denied",
-      ad_personalization:"denied",
-      analytics_storage:"denied"
-    });
+  }
+  updateGoogleConsentSignals();
+  if(normalized==="granted"){
+    ensureTelemetryIdentity();
+    initGa4();
   }
 }
 
@@ -16705,17 +16751,12 @@ function initGa4(){
     analytics_storage:"denied"
   });
 
-  window.gtag("consent","update",{
-    ad_storage:"granted",
-    ad_user_data:"granted",
-    ad_personalization:"granted",
-    analytics_storage:"granted"
-  });
+  updateGoogleConsentSignals();
 
   window.gtag("js",new Date());
   window.gtag("config",ga4MeasurementId,{
     send_page_view:true,
-    allow_google_signals:true
+    allow_google_signals:getAdsConsent()==="granted"
   });
 
   const script=document.createElement("script");
@@ -16755,6 +16796,9 @@ async function loadGa4Config(){
         ? measurementId
         : "";
 
+    if(ga4MeasurementId){
+      window["ga-disable-"+ga4MeasurementId]=getGa4Consent()!=="granted";
+    }
     if(
       ga4CollectionEnabled &&
       getGa4Consent()==="granted"
@@ -16772,7 +16816,8 @@ function ga4TrackAdEvent(eventType,data={}){
   if(
     !ga4Initialized ||
     !window.gtag ||
-    getGa4Consent()!=="granted"
+    getGa4Consent()!=="granted" ||
+    getAdsConsent()!=="granted"
   ){
     return;
   }
@@ -16860,8 +16905,14 @@ function getTelemetrySession(){
   }
 }
 
-const telemetryVisitorId=getTelemetryVisitorId();
-const telemetrySession=getTelemetrySession();
+let telemetryVisitorId=null;
+let telemetrySession=null;
+function ensureTelemetryIdentity(){
+  if(getGa4Consent()!=="granted")return false;
+  if(!telemetryVisitorId)telemetryVisitorId=getTelemetryVisitorId();
+  if(!telemetrySession)telemetrySession=getTelemetrySession();
+  return true;
+}
 let telemetryQueue=[];
 let telemetryFlushTimer=null;
 let telemetryCurrentView=null;
@@ -17029,6 +17080,8 @@ const CUSTOM_RSS_EVENT_MAP={
 };
 
 function telemetryQueueEvent(eventType,data={}){
+  // No visitor tracking, persistent identifier or telemetry request before opt-in.
+  if(!ensureTelemetryIdentity())return;
   const hasExplicitStory=Object.prototype.hasOwnProperty.call(data,"story");
   const storyPayload=hasExplicitStory
     ? data.story
@@ -17084,6 +17137,10 @@ function scheduleTelemetryFlush(){
 }
 
 function telemetryFlush(useBeacon=false){
+  if(getGa4Consent()!=="granted"){
+    telemetryQueue.length=0;
+    return;
+  }
   if(!telemetryQueue.length)return;
 
   clearTimeout(telemetryFlushTimer);
@@ -17124,6 +17181,8 @@ function telemetryStartStory(story,origin="initial"){
   if(!story)return;
 
   rememberSeenStory(story);
+  // Recently viewed news remains a functional preference, not telemetry.
+  if(getGa4Consent()!=="granted")return;
 
   const key=storyIdentity(story);
   if(

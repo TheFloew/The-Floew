@@ -7059,3 +7059,28 @@ body.ad-mode #feed-play-pause-button{
     }
   }
 }
+
+/* Consent screen: equally prominent choices and a persistent access point. */
+#cookie-notice[data-mode="consent"] .cookie-actions{flex-wrap:wrap}
+#cookie-notice .cookie-action{min-width:95px;min-height:36px;font-size:10px}
+#cookie-notice .cookie-action.secondary{border-color:rgba(255,255,255,.60)}
+#cookies-panel #analytics-cookie-setting,
+#cookies-panel #advertising-cookie-setting{
+  min-height:74px;border-bottom:1px solid rgba(255,255,255,.10)
+}
+#cookies-panel #analytics-cookie-setting > span:first-child,
+#cookies-panel #advertising-cookie-setting > span:first-child{min-width:0}
+#cookies-panel #analytics-cookie-setting small,
+#cookies-panel #advertising-cookie-setting small{line-height:1.55}
+#cookie-preferences-link{
+  position:fixed;bottom:6px;right:12px;z-index:1170;
+  border:0;background:transparent;color:rgba(255,255,255,.75);
+  font:600 10px/1.5 "Comfortaa",sans-serif;text-decoration:underline;
+  text-underline-offset:3px;cursor:pointer;
+}
+#cookie-preferences-link:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(max-width:620px){
+  #cookie-notice[data-mode="consent"] .cookie-actions{width:100%}
+  #cookie-notice .cookie-action{flex:1 1 auto}
+  #cookie-preferences-link{bottom:4px;right:9px;font-size:9px}
+}
