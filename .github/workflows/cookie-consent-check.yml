@@ -1,0 +1,24 @@
+name: Cookie consent validation
+on:
+  pull_request:
+    paths:
+      - 'js/app.js'
+      - 'index.html'
+      - 'css/styles.css'
+      - 'tests/cookie-preferences.test.mjs'
+      - '.github/workflows/cookie-consent-check.yml'
+  push:
+    branches:
+      - feature/cookie-consent-kvkk-20261207
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: JavaScript syntax
+        run: node --check js/app.js
+      - name: Cookie consent checks
+        run: node --test tests/cookie-preferences.test.mjs
