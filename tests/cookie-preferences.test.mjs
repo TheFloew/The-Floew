@@ -137,7 +137,7 @@ test("consent record keeps a dated history of independent categories",()=>{
   assert.equal(first.length,1);
   assert.equal(first[0].analytics,"denied");
   assert.equal(first[0].advertising,"denied");
-  assert.match(first[0].at,/^\\d{4}-\\d{2}-\\d{2}T/);
+  assert.match(first[0].at,/^\d{4}-\d{2}-\d{2}T/);
   x.element("analytics-cookie-setting").click();
   const next=JSON.parse(x.values.get("thefloew.cookieConsentAudit.v1"));
   assert.equal(next.length,2);
@@ -146,7 +146,7 @@ test("consent record keeps a dated history of independent categories",()=>{
 });
 
 test("advertising analytics events require separate advertising permission",()=>{
-  assert.match(app,/function ga4TrackAdEvent\\(eventType,data=\\{\\}\\)\\{[\\s\\S]*?getAdsConsent\\(\\)!=="granted"/);
-  assert.match(app,/function telemetryStartStory\\(story,origin="initial"\\)\\{[\\s\\S]*?if\\(getGa4Consent\\(\\)!=="granted"\\)return;/);
-  assert.match(app,/window\\["ga-disable-"\\+ga4MeasurementId\\]/);
+  assert.match(app,/function ga4TrackAdEvent\(eventType,data=\{\}\)\{[\s\S]*?getAdsConsent\(\)!=="granted"/);
+  assert.match(app,/function telemetryStartStory\(story,origin="initial"\)\{[\s\S]*?if\(getGa4Consent\(\)!=="granted"\)return;/);
+  assert.match(app,/window\["ga-disable-"\+ga4MeasurementId\]/);
 });
