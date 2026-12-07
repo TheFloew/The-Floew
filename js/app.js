@@ -13238,15 +13238,17 @@ for(const id of ["cookie-close","cookie-reject","cookie-accept"]){
     setCookieChoice(id==="cookie-accept"?"accepted":"rejected");
   });
 }
-document.getElementById("cookie-manage")?.addEventListener("click",e=>{
-  e.stopPropagation();
+function openCookiePreferences(){
   hideCookieNotice();
-  // The user has not yet consented. Open the existing Preferences panel.
-  document.querySelector('[data-tab="cookies"]')?.click();
-  const openMenu=document.getElementById("menu-button");
-  if(openMenu && !document.getElementById("cookies-panel")?.offsetParent)openMenu.click();
-  document.querySelector('[data-tab="cookies"]')?.click();
-});
+  openMenu();
+  document.querySelector('#settings-menu .menu-tab[data-tab="cookies"]')?.click();
+}
+for(const id of ["cookie-manage","cookie-preferences-link"]){
+  document.getElementById(id)?.addEventListener("click",e=>{
+    e.stopPropagation();
+    openCookiePreferences();
+  });
+}
 for(const category of ["analytics","advertising"]){
   document.getElementById(category+"-cookie-setting")?.addEventListener("click",e=>{
     e.stopPropagation();
