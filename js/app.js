@@ -13204,8 +13204,25 @@ function updateAnalyticsConsentNotice(){
   renderCookiePreferences();
 }
 function showCookieNoticeIfNeeded(){updateAnalyticsConsentNotice()}
+const COOKIE_CONSENT_AUDIT_KEY="thefloew.cookieConsentAudit.v1";
 function persistCookieChoice(choice){
   try{localStorage.setItem(COOKIE_NOTICE_KEY,choice)}catch(e){}
+}
+function recordCookieConsent(){
+  // A device-side preference history; a centrally verifiable record requires
+  // a separate lawful server-side consent receipt implementation.
+  try{
+    const raw=localStorage.getItem(COOKIE_CONSENT_AUDIT_KEY);
+    const existing=JSON.parse(raw||"[]");
+    const entries=Array.isArray(existing)?existing.slice(-19):[];
+    entries.push({
+      at:new Date().toISOString(),
+      policyDate:"2026-08-16",
+      analytics:getGa4Consent()==="granted"?"granted":"denied",
+      advertising:getAdsConsent()==="granted"?"granted":"denied"
+    });
+    localStorage.setItem(COOKIE_CONSENT_AUDIT_KEY,JSON.stringify(entries));
+  }catch(e){}
 }
 function setAdvertisingConsent(allow){
   try{localStorage.setItem(ADS_CONSENT_KEY,allow?"granted":"denied")}catch(e){}
@@ -13219,6 +13236,7 @@ function setCookieChoice(choice){
   persistCookieChoice(accepted?"accepted":"rejected");
   setAdvertisingConsent(accepted);
   setAnalyticsConsent(accepted);
+  recordCookieConsent();
   hideCookieNotice();
   renderCookiePreferences();
 }
@@ -13226,6 +13244,7 @@ function setCookieCategory(category,allow){
   if(category==="analytics")setAnalyticsConsent(allow);
   if(category==="advertising")setAdvertisingConsent(allow);
   persistCookieChoice("custom");
+  recordCookieConsent();
   hideCookieNotice();
   renderCookiePreferences();
 }
@@ -14319,6 +14338,8 @@ function closeMenu(){
   overlay.setAttribute("aria-hidden","true");
   queueUiFlowResumeCheck();
   if(controlMenuOpen)showFullscreenButton();
+  // Viewing category choices is not consent. Re-prompt after closing without a decision.
+  if(!getSavedCookieChoice())updateAnalyticsConsentNotice();
 }
 
 document.getElementById("control-menu-button")?.addEventListener("pointerdown",e=>e.stopPropagation());
@@ -16675,6 +16696,7 @@ function updateGoogleConsentSignals(){
 }
 function setGa4Consent(value){
   const normalized=value==="granted"?"granted":"denied";
+  if(ga4MeasurementId)window["ga-disable-"+ga4MeasurementId]=normalized!=="granted";
   try{localStorage.setItem(GA4_CONSENT_KEY,normalized)}catch(e){}
   if(normalized==="denied"){
     // Revoke Flüsh identifiers and discard events that may still be queued.
@@ -16774,6 +16796,9 @@ async function loadGa4Config(){
         ? measurementId
         : "";
 
+    if(ga4MeasurementId){
+      window["ga-disable-"+ga4MeasurementId]=getGa4Consent()!=="granted";
+    }
     if(
       ga4CollectionEnabled &&
       getGa4Consent()==="granted"
@@ -16791,7 +16816,8 @@ function ga4TrackAdEvent(eventType,data={}){
   if(
     !ga4Initialized ||
     !window.gtag ||
-    getGa4Consent()!=="granted"
+    getGa4Consent()!=="granted" ||
+    getAdsConsent()!=="granted"
   ){
     return;
   }
@@ -17155,6 +17181,8 @@ function telemetryStartStory(story,origin="initial"){
   if(!story)return;
 
   rememberSeenStory(story);
+  // Recently viewed news remains a functional preference, not telemetry.
+  if(getGa4Consent()!=="granted")return;
 
   const key=storyIdentity(story);
   if(
