@@ -129,3 +129,24 @@ test("Flüsh telemetry cannot create identifiers or send events before opt-in",(
   assert.match(app,/sessionStorage\.removeItem\(FLOEW_SESSION_KEY\)/);
   assert.match(app,/localStorage\.removeItem\(FLOEW_VISITOR_KEY\)/);
 });
+
+test("consent record keeps a dated history of independent categories",()=>{
+  const x=setup();
+  x.element("cookie-reject").click();
+  const first=JSON.parse(x.values.get("thefloew.cookieConsentAudit.v1"));
+  assert.equal(first.length,1);
+  assert.equal(first[0].analytics,"denied");
+  assert.equal(first[0].advertising,"denied");
+  assert.match(first[0].at,/^\\d{4}-\\d{2}-\\d{2}T/);
+  x.element("analytics-cookie-setting").click();
+  const next=JSON.parse(x.values.get("thefloew.cookieConsentAudit.v1"));
+  assert.equal(next.length,2);
+  assert.equal(next[1].analytics,"granted");
+  assert.equal(next[1].advertising,"denied");
+});
+
+test("advertising analytics events require separate advertising permission",()=>{
+  assert.match(app,/function ga4TrackAdEvent\\(eventType,data=\\{\\}\\)\\{[\\s\\S]*?getAdsConsent\\(\\)!=="granted"/);
+  assert.match(app,/function telemetryStartStory\\(story,origin="initial"\\)\\{[\\s\\S]*?if\\(getGa4Consent\\(\\)!=="granted"\\)return;/);
+  assert.match(app,/window\\["ga-disable-"\\+ga4MeasurementId\\]/);
+});
