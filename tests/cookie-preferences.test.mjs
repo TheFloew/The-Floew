@@ -36,6 +36,7 @@ function setup(initial={}){
     "cookie-preference-status"
   ])elements.set(id,el());
   const ctx={
+    COOKIE_NOTICE_KEY:"thefloew.cookieNotice.v1",
     document:{
       getElementById:id=>elements.get(id)||null,
       querySelector:()=>({click(){tabClicks++}})
